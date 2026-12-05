@@ -1,16 +1,16 @@
 prefix: "&5&lValkyria &8&l>> &r"
 
 faction:
-  member-limit: 20
+  member-limit: 8
   max-title-length: 20
 
 power:
-  starting: 25.0
+  starting: 10.0
   minimum: -10.0
-  maximum: 25.0
+  maximum: 50.0
   death-loss: 2.0
-  regen-amount: 1.0
-  regen-minutes: 5
+  regen-amount: 2.0
+  regen-minutes: 60
 
 claims:
   worlds: []
@@ -28,7 +28,7 @@ combat:
   truce-friendly-fire: false
 
 invites:
-  expire-minutes: 30
+  expire-minutes: 1
 
 teleports:
   warmup-seconds: 5
