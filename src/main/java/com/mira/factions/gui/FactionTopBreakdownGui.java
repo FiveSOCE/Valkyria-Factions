@@ -47,6 +47,11 @@ public final class FactionTopBreakdownGui implements Listener {
         menu.setItem(16, icon(Material.NETHER_STAR, "&eTotal Wealth",
                 "&7Combined: &e" + money(total),
                 "&7Claim value + faction bank"));
+        menu.setItem(22, icon(Material.BOOK, "&dValue Summary",
+                "&7Claimed chunks: &f" + faction.claims().size(),
+                "&7Total spawner units: &f" + data.totalSpawners(),
+                "&7Land value: &e" + money(data.totalValue()),
+                "&7Bank share: &f" + String.format(Locale.US, "%.1f%%", total > 0 ? faction.bankBalance() / total * 100 : 0)));
         player.openInventory(menu);
     }
 
