@@ -90,6 +90,7 @@ public final class FactionCommand implements TabExecutor {
             case "near" -> near(player);
             case "coords" -> coords(player);
             case "announce" -> announce(player, args);
+            case "motd", "rally", "note", "strike", "chunk", "shieldstatus" -> qol(player, sub, args);
             case "stuck" -> respond(player, service.stuck(player));
             case "top" -> top(player);
             default -> { help(player, 1); yield true; }
@@ -393,6 +394,91 @@ public final class FactionCommand implements TabExecutor {
         return true;
     }
 
+    private boolean qol(Player player, String sub, String[] args) {
+        Faction faction = service.of(player.getUniqueId());
+        if (sub.equals("chunk")) {
+            var location = player.getLocation();
+            Faction owner = service.owner(location);
+            plugin.msg(player, "&6Chunk &f" + location.getChunk().getX() + ", " + location.getChunk().getZ());
+            plugin.msg(player, "&7Territory: &f" + service.territoryType(location) + (owner == null ? "" : " (" + owner.name() + ")"));
+            if (owner != null && owner == faction) {
+                var value = plugin.landValue().breakdown(location.getChunk());
+                plugin.msg(player, "&7Spawner units: &f" + value.totalSpawners());
+                plugin.msg(player, "&7Total chunk value: &a" + String.format(Locale.US, "$%,.2f", value.totalValue()));
+            }
+            return true;
+        }
+        if (faction == null) return respond(player, fail("You are not in a faction."));
+        FactionRank rank = faction.rank(player.getUniqueId());
+        long now = System.currentTimeMillis();
+        if (sub.equals("shieldstatus")) {
+            long active = Math.max(0, faction.shieldUntil() - now), cooldown = Math.max(0, faction.shieldCooldownUntil() - now);
+            plugin.msg(player, "&7Shield: &f" + (active > 0 ? "Active for " + duration(active) : "Inactive"));
+            plugin.msg(player, "&7Next activation: &f" + (cooldown > 0 ? duration(cooldown) : "Ready (subject to requirements)"));
+            return true;
+        }
+        if (sub.equals("motd")) {
+            if (args.length == 1) { player.sendMessage(Component.text(faction.announcement().isBlank() ? "No faction announcement." : faction.announcement())); return true; }
+            if (!service.hasPermission(player, FactionPermission.ANNOUNCE)) return respond(player, fail("You cannot edit the announcement."));
+            String message = args[1].equalsIgnoreCase("clear") && args.length == 2 ? "" : join(args, 1);
+            if (message.length() > 256) return respond(player, fail("Announcement maximum: 256 characters."));
+            faction.announcement(message);
+            service.save();
+            plugin.history().logAudit(faction, player.getUniqueId(), "ANNOUNCEMENT", "Login announcement updated.");
+            return respond(player, FactionService.Result.ok("Faction announcement updated."));
+        }
+        if (sub.equals("rally")) {
+            if (args.length > 1) {
+                if (!service.hasPermission(player, FactionPermission.ANNOUNCE)) return respond(player, fail("You cannot change the rally point."));
+                if (args[1].equalsIgnoreCase("clear")) faction.rally("", 0);
+                else if (args[1].equalsIgnoreCase("set")) {
+                    var loc = player.getLocation();
+                    faction.rally(loc.getWorld().getName() + " " + loc.getBlockX() + ", " + loc.getBlockY() + ", " + loc.getBlockZ(), now + 3_600_000L);
+                    service.announce(faction, "&eA faction rally point has been set. Use /f rally.");
+                } else return respond(player, fail("Usage: /f rally [set|clear]"));
+                service.save();
+                plugin.history().logAudit(faction, player.getUniqueId(), "RALLY", "Rally point " + args[1].toLowerCase(Locale.ROOT) + ".");
+            }
+            if (faction.rallyUntil() <= now || faction.rally().isBlank()) return respond(player, FactionService.Result.ok("No active rally point."));
+            player.sendMessage(Component.text("Rally: " + faction.rally() + " (" + duration(faction.rallyUntil() - now) + " remaining)")
+                    .clickEvent(ClickEvent.copyToClipboard(faction.rally()))
+                    .hoverEvent(HoverEvent.showText(Component.text("Click to copy"))));
+            return true;
+        }
+        if (rank == null || !rank.atLeast(FactionRank.OFFICER)) return respond(player, fail("Faction leadership only."));
+        if (args.length < 2) return respond(player, fail("Usage: /f " + sub + " <member> [add <text>|remove <number>]"));
+        UUID target = faction.members().keySet().stream().filter(id -> memberName(id).equalsIgnoreCase(args[1])).findFirst().orElse(null);
+        if (target == null) return respond(player, fail("Member not found."));
+        var records = sub.equals("note") ? faction.notes() : faction.strikes();
+        var entries = records.getOrDefault(target, List.of());
+        if (args.length == 2) {
+            plugin.msg(player, "&6" + sub + " records for " + memberName(target));
+            for (int i = 0; i < entries.size(); i++) player.sendMessage(Component.text((i + 1) + ". " + entries.get(i)));
+            if (entries.isEmpty()) plugin.msg(player, "&7None.");
+            return true;
+        }
+        if (rank.weight() <= faction.rank(target).weight()) return respond(player, fail("You can only change records for lower faction ranks."));
+        var updated = new ArrayList<>(entries);
+        if (args[2].equalsIgnoreCase("add") && args.length >= 4) {
+            String value = join(args, 3);
+            if (value.length() > 256 || updated.size() >= 50) return respond(player, fail("Record limit: 50 entries, 256 characters each."));
+            updated.add(java.time.Instant.now() + " | " + player.getName() + ": " + value);
+        } else if (args[2].equalsIgnoreCase("remove") && args.length == 4) {
+            int index = parseInt(args[3], 0) - 1;
+            if (index < 0 || index >= updated.size()) return respond(player, fail("Invalid record number."));
+            updated.remove(index);
+        } else return respond(player, fail("Use add <text> or remove <number>."));
+        if (updated.isEmpty()) records.remove(target); else records.put(target, updated);
+        service.save();
+        plugin.history().logAudit(faction, player.getUniqueId(), sub.toUpperCase(Locale.ROOT), "Member record " + args[2] + " for " + memberName(target));
+        return respond(player, FactionService.Result.ok("Member record updated."));
+    }
+
+    private static String duration(long millis) {
+        long seconds = (Math.max(0, millis) + 999) / 1000;
+        return (seconds / 3600) + "h " + ((seconds % 3600) / 60) + "m " + (seconds % 60) + "s";
+    }
+
     private boolean factionList(Player player, String[] args) {
         List<Faction> ranked = service.all().stream().sorted(
                 Comparator.comparingLong((Faction f) -> f.members().keySet().stream().filter(id -> Bukkit.getPlayer(id) != null).count())
@@ -478,7 +564,7 @@ public final class FactionCommand implements TabExecutor {
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-        if (args.length == 1) return filter(args[0], List.of("help","create","invite","join","leave","disband","kick","ban","unban","bans","promote","demote","role","transfer","claim","auto","unclaim","map","seechunk","sethome","delhome","home","setwarp","delwarp","warp","warps","chat","c","ally","enemy","neutral","power","info","show","list","set","perms","bank","money","tnt","shield","fly","upgrades","vault","zone","near","coords","announce","stuck","top"));
+        if (args.length == 1) return filter(args[0], List.of("help","create","invite","join","leave","disband","kick","ban","unban","bans","promote","demote","role","transfer","claim","auto","unclaim","map","seechunk","sethome","delhome","home","setwarp","delwarp","warp","warps","chat","c","ally","enemy","neutral","power","info","show","list","set","perms","bank","money","tnt","shield","fly","upgrades","vault","zone","near","coords","announce","motd","rally","note","strike","chunk","shieldstatus","stuck","top"));
         if (args.length == 2 && List.of("ally","enemy","neutral","join","info","show").contains(args[0].toLowerCase(Locale.ROOT))) return filter(args[1], service.all().stream().map(Faction::name).toList());
         if (args.length == 2 && List.of("invite","kick","ban","unban","promote","demote","role","transfer","power").contains(args[0].toLowerCase(Locale.ROOT))) return filter(args[1], Bukkit.getOnlinePlayers().stream().map(Player::getName).toList());
         if (args.length == 2 && Set.of("chat", "c").contains(args[0].toLowerCase(Locale.ROOT))) return filter(args[1], List.of("f","p","a"));
