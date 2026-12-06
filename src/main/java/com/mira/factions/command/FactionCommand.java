@@ -370,8 +370,17 @@ public final class FactionCommand implements TabExecutor {
     private boolean coords(Player player) {
         Faction faction = service.of(player.getUniqueId());
         if (faction == null) return respond(player, fail("You are not in a faction."));
-        String message = "&b" + player.getName() + "&7: &f" + player.getWorld().getName() + " " + player.getLocation().getBlockX() + ", " + player.getLocation().getBlockY() + ", " + player.getLocation().getBlockZ();
-        service.announce(faction, message);
+        var loc = player.getLocation();
+        String coordinates = player.getWorld().getName() + " " + loc.getBlockX() + ", " + loc.getBlockY() + ", " + loc.getBlockZ();
+        var message = plugin.component("&d[F] &b" + player.getName() + "&7: &f")
+                .append(net.kyori.adventure.text.Component.text("[" + coordinates + "]")
+                    .color(net.kyori.adventure.text.format.NamedTextColor.YELLOW)
+                    .clickEvent(net.kyori.adventure.text.event.ClickEvent.copyToClipboard(coordinates))
+                    .hoverEvent(net.kyori.adventure.text.event.HoverEvent.showText(net.kyori.adventure.text.Component.text("Click to copy coordinates"))));
+        for (UUID id : faction.members().keySet()) {
+            Player member = Bukkit.getPlayer(id);
+            if (member != null) member.sendMessage(message);
+        }
         return true;
     }
 
