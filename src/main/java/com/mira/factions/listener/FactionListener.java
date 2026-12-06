@@ -67,7 +67,7 @@ public final class FactionListener implements Listener {
                 gui.openPermissionRank(player, selected);
                 return;
             }
-            if (raw == 22) {
+            if (raw == 22 && event.isShiftClick()) {
                 respond(player, service.resetPermissions(player));
                 gui.openPermissions(player);
             }
@@ -284,6 +284,7 @@ public final class FactionListener implements Listener {
         Player player = event.getPlayer();
         updateTerritory(player, player.getLocation());
         Faction faction = service.of(player.getUniqueId());
+        if (faction != null && !faction.announcement().isBlank()) player.sendMessage(plugin.component("&6[Faction Announcement] &f").append(net.kyori.adventure.text.Component.text(faction.announcement())));
         if (faction != null && plugin.getConfig().getBoolean("members.login-notifications", true)) service.announce(faction, "&7" + player.getName() + " joined the server.");
     }
 
