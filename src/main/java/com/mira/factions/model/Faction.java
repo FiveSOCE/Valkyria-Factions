@@ -10,6 +10,11 @@ public final class Faction {
     private String name;
     private String description = "";
     private String link = "";
+    private String announcement = "";
+    private String rally = "";
+    private long rallyUntil;
+    private final Map<UUID, List<String>> notes = new HashMap<>();
+    private final Map<UUID, List<String>> strikes = new HashMap<>();
     private final long createdAt;
     private boolean open;
     private boolean peaceful;
@@ -60,6 +65,13 @@ public final class Faction {
     public void description(String value) { description = value == null ? "" : value; }
     public String link() { return link; }
     public void link(String value) { link = value == null ? "" : value; }
+    public String announcement() { return announcement; }
+    public void announcement(String value) { announcement = value == null ? "" : value; }
+    public String rally() { return rally; }
+    public long rallyUntil() { return rallyUntil; }
+    public void rally(String value, long until) { rally = value == null ? "" : value; rallyUntil = until; }
+    public Map<UUID, List<String>> notes() { return notes; }
+    public Map<UUID, List<String>> strikes() { return strikes; }
     public long createdAt() { return createdAt; }
     public boolean open() { return open; }
     public void open(boolean value) { open = value; }
