@@ -30,7 +30,7 @@ public final class FactionHistoryListener implements Listener {
         this.landValue = landValue;
     }
 
-    @EventHandler(priority = EventPriority.HIGH)
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onCommand(PlayerCommandPreprocessEvent event) {
         String raw = event.getMessage();
         if (raw == null || raw.length() < 2) return;
@@ -40,9 +40,10 @@ public final class FactionHistoryListener implements Listener {
         Player player = event.getPlayer();
         String sub = args[1].toLowerCase(Locale.ROOT);
 
-        if (sub.equals("log") || sub.equals("audit")) {
+        if (sub.equals("log") || sub.equals("audit") || sub.equals("activity")) {
             event.setCancelled(true);
-            showAudit(player, args.length >= 3 ? parsePage(args[2]) : 1);
+            if (!player.hasPermission("mirafactions.use")) return;
+            showAudit(player, args.length >= 3 ? parsePage(args[2]) : 1, args.length >= 4 ? args[3] : "");
             return;
         }
         if (sub.equals("bankhistory") || (sub.equals("money") && args.length >= 3 && args[2].equalsIgnoreCase("history"))) {
@@ -136,6 +137,7 @@ public final class FactionHistoryListener implements Listener {
             if (old != now) history.logAudit(current, actor.getUniqueId(), "UPGRADE", type.name() + " changed from level " + old + " to " + now + ".");
         }
 
+        if (!current.invites().equals(before.invites())) history.logAudit(current, actor.getUniqueId(), "INVITE", "Faction invitations changed.");
         if (current.tntBalance() != before.tnt()) history.logAudit(current, actor.getUniqueId(), "TNT", "TNT bank changed from " + before.tnt() + " to " + current.tntBalance() + ".");
         if (current.shieldUntil() != before.shieldUntil()) history.logAudit(current, actor.getUniqueId(), "SHIELD", "Faction shield state changed.");
 
@@ -156,10 +158,11 @@ public final class FactionHistoryListener implements Listener {
         }
     }
 
-    private void showAudit(Player player, int page) {
+    private void showAudit(Player player, int page, String filter) {
         Faction faction = service.of(player.getUniqueId());
         if (faction == null) { plugin.msg(player, "&cYou are not in a faction."); return; }
-        List<FactionHistoryService.AuditEntry> entries = history.audit(faction);
+        List<FactionHistoryService.AuditEntry> entries = history.audit(faction).stream()
+                .filter(e -> filter.isBlank() || e.type().equalsIgnoreCase(filter)).toList();
         int pages = Math.max(1, (entries.size() + 9) / 10);
         page = Math.max(1, Math.min(page, pages));
         plugin.msg(player, "&5&m----&d Faction Audit Log &7(" + page + "/" + pages + ") &5&m----");
@@ -230,11 +233,11 @@ public final class FactionHistoryListener implements Listener {
 
     private record Snapshot(UUID id, String name, double bank, Set<String> claims, Map<UUID, FactionRank> members,
                             Set<String> warps, Map<UpgradeType, Integer> upgrades, boolean open, String description,
-                            String link, int tnt, long shieldUntil) {
+                            String link, int tnt, long shieldUntil, Map<UUID, Long> invites) {
         static Snapshot capture(Faction faction) {
             return new Snapshot(faction.id(), faction.name(), faction.bankBalance(), new HashSet<>(faction.claims()),
                     new HashMap<>(faction.members()), new HashSet<>(faction.warps().keySet()), new EnumMap<>(faction.upgrades()),
-                    faction.open(), faction.description(), faction.link(), faction.tntBalance(), faction.shieldUntil());
+                    faction.open(), faction.description(), faction.link(), faction.tntBalance(), faction.shieldUntil(), new HashMap<>(faction.invites()));
         }
     }
 }
