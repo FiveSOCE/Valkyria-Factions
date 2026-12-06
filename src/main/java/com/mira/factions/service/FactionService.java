@@ -1145,6 +1145,12 @@ public final class FactionService {
             case TRUCE -> "&b[T] ";
             default -> "";
         };
+        if (mode == ChatMode.FACTION) message = message.replaceText(net.kyori.adventure.text.TextReplacementConfig.builder()
+                .match(java.util.regex.Pattern.compile("\\[(-?\\d{1,8}),\\s*(-?\\d{1,5}),\\s*(-?\\d{1,8})\\]"))
+                .replacement((match, builder) -> builder.color(net.kyori.adventure.text.format.NamedTextColor.YELLOW)
+                    .clickEvent(net.kyori.adventure.text.event.ClickEvent.copyToClipboard(match.group(1) + ", " + match.group(2) + ", " + match.group(3)))
+                    .hoverEvent(net.kyori.adventure.text.event.HoverEvent.showText(Component.text("Click to copy coordinates"))))
+                .build());
         Component full = plugin.component(prefix + "&f" + sender.getName() + "&7: ").append(message);
         for (Player player : Bukkit.getOnlinePlayers()) {
             Faction theirs = of(player.getUniqueId());
@@ -1322,6 +1328,11 @@ public final class FactionService {
             yaml.set(base + ".name", faction.name());
             yaml.set(base + ".description", faction.description());
             yaml.set(base + ".link", faction.link());
+            yaml.set(base + ".announcement", faction.announcement());
+            yaml.set(base + ".rally", faction.rally());
+            yaml.set(base + ".rallyUntil", faction.rallyUntil());
+            faction.notes().forEach((id, entries) -> yaml.set(base + ".notes." + id, entries));
+            faction.strikes().forEach((id, entries) -> yaml.set(base + ".strikes." + id, entries));
             yaml.set(base + ".createdAt", faction.createdAt());
             yaml.set(base + ".open", faction.open());
             yaml.set(base + ".peaceful", faction.peaceful());
@@ -1384,6 +1395,17 @@ public final class FactionService {
                 Faction faction = new Faction(id, yaml.getString(base + ".name", "Faction"), yaml.getLong(base + ".createdAt", System.currentTimeMillis()));
                 faction.description(yaml.getString(base + ".description", ""));
                 faction.link(yaml.getString(base + ".link", ""));
+                faction.announcement(yaml.getString(base + ".announcement", ""));
+                faction.rally(yaml.getString(base + ".rally", ""), yaml.getLong(base + ".rallyUntil", 0L));
+                for (String key : List.of("notes", "strikes")) {
+                    var section = yaml.getConfigurationSection(base + "." + key);
+                    if (section == null) continue;
+                    for (String member : section.getKeys(false)) {
+                        try {
+                            (key.equals("notes") ? faction.notes() : faction.strikes()).put(UUID.fromString(member), new ArrayList<>(section.getStringList(member)));
+                        } catch (IllegalArgumentException ignored) {}
+                    }
+                }
                 faction.open(yaml.getBoolean(base + ".open", false));
                 faction.peaceful(yaml.getBoolean(base + ".peaceful", false));
                 faction.permanent(yaml.getBoolean(base + ".permanent", false));
