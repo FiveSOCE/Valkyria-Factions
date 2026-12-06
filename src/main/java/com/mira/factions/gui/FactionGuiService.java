@@ -86,7 +86,7 @@ public final class FactionGuiService {
         inventory.setItem(15, rankItem(faction, FactionRank.OFFICER, Material.DIAMOND_HELMET));
         inventory.setItem(16, rankItem(faction, FactionRank.COLEADER, Material.NETHERITE_HELMET));
         inventory.setItem(22, item(Material.REDSTONE, "&cReset Permissions",
-                List.of("&7Restore every permission to", "&7the ValkyriaFactions default rank.", "", "&eClick to reset.")));
+                List.of("&7Restore every permission to", "&7the ValkyriaFactions default rank.", "", "&eShift-click to reset.")));
         player.openInventory(inventory);
     }
 
@@ -331,7 +331,7 @@ public final class FactionGuiService {
         long hours = seconds / 3600L;
         long minutes = (seconds % 3600L) / 60L;
         long secs = seconds % 60L;
-        if (hours > 0) return hours + "h " + minutes + "m";
+        if (hours > 0) return hours + "h " + minutes + "m " + secs + "s";
         if (minutes > 0) return minutes + "m " + secs + "s";
         return secs + "s";
     }
