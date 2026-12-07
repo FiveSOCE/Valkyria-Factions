@@ -290,6 +290,7 @@ public final class FactionListener implements Listener {
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
+        territory.remove(event.getPlayer().getUniqueId());
         Faction faction = service.of(event.getPlayer().getUniqueId());
         if (faction != null && plugin.getConfig().getBoolean("members.login-notifications", true)) service.announce(faction, "&7" + event.getPlayer().getName() + " left the server.");
     }
@@ -301,6 +302,10 @@ public final class FactionListener implements Listener {
         } else {
             player.resetPlayerWeather();
         }
+
+        String previous = territory.get(player.getUniqueId());
+        if (type == TerritoryType.SAFEZONE) player.setPlayerTime(6000L, false);
+        else if ("SAFEZONE".equals(previous)) player.resetPlayerTime();
 
         Faction owner = service.owner(location);
         String now = switch (type) {
