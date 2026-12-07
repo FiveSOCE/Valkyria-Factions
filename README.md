@@ -33,7 +33,7 @@ These refinements are **compiled and published but still require in-game retesti
 - Explicit `/f c f|p|a` channels; Truce is no longer selectable.
 - Clickable Faction Top wealth breakdown, with faction power displayed in the points column until a dedicated points system exists.
 
-**Build status:** Latest QOL source `e10884f` passed [CI run 47660602721](https://github.com/FiveSOCE/Valkyria-Factions/actions/runs/47660602721) and the modern JAR is published. Release asset SHA-256: `46832bcad185c0012667129eb4e04dc31cf415bc056711f20e5fc8c8359fdae2`. In-game testing remains outstanding.
+**Build status:** The ValkyriaFactions modern JAR passed both configured Paper API compilation checks and the published GitHub release asset was downloaded and verified by CI. In-game compatibility and existing data migration still require staging tests.
 
 **Latest QOL update:** Faction commands: /f motd, /f rally, /f note, /f strike, /f chunk, /f shieldstatus, /f activity and clickable coordinates. Discord raid notifications remain deferred.
 
