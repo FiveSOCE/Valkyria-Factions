@@ -263,6 +263,7 @@ public final class FactionListener implements Listener {
         if (event.getTo() == null) return;
         if (event.getFrom().getChunk().equals(event.getTo().getChunk())) return;
         Player player = event.getPlayer();
+        if(service.autoMap(player.getUniqueId())&&player.hasPermission("mirafactions.use"))service.sendMap(player);
         if (service.autoClaim(player.getUniqueId())) {
             FactionService.Result result = service.claim(player, event.getTo());
             if (!result.success() && !result.message().contains("already owns")) plugin.msg(player, "&cAuto-claim: " + result.message());
