@@ -29,6 +29,9 @@ public final class FactionService {
     private final Map<UUID, Double> power = new ConcurrentHashMap<>();
     private final Map<UUID, ChatMode> chatModes = new ConcurrentHashMap<>();
     private final Set<UUID> autoClaim = ConcurrentHashMap.newKeySet();
+    private final Set<UUID> autoMap = ConcurrentHashMap.newKeySet();
+    public boolean autoMap(UUID id){return autoMap.contains(id);}
+    public void setAutoMap(UUID id,boolean enabled){if(enabled)autoMap.add(id);else autoMap.remove(id);}
     private final Set<UUID> seeChunk = ConcurrentHashMap.newKeySet();
     private final Set<UUID> factionFlight = ConcurrentHashMap.newKeySet();
     private final Set<UUID> bypass = ConcurrentHashMap.newKeySet();
@@ -1189,6 +1192,7 @@ public final class FactionService {
     private void clearTransient(UUID uuid) {
         chatModes.remove(uuid);
         autoClaim.remove(uuid);
+        autoMap.remove(uuid);
         seeChunk.remove(uuid);
         factionFlight.remove(uuid);
     }
@@ -1309,6 +1313,7 @@ public final class FactionService {
         power.clear();
         chatModes.clear();
         autoClaim.clear();
+        autoMap.clear();
         seeChunk.clear();
         factionFlight.clear();
         homeCooldown.clear();
