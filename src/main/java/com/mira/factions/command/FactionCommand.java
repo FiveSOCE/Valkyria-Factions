@@ -56,7 +56,7 @@ public final class FactionCommand implements TabExecutor {
             case "claim" -> claim(player, args);
             case "auto", "autoclaim" -> autoClaim(player);
             case "unclaim" -> args.length > 1 && args[1].equalsIgnoreCase("all") ? respond(player, service.unclaimAll(player)) : respond(player, service.unclaim(player));
-            case "map" -> showMap(player);
+            case "map" -> map(player,args);
             case "seechunk", "sc" -> seeChunk(player);
             case "sethome" -> respond(player, service.setHome(player));
             case "delhome" -> respond(player, service.delHome(player));
@@ -149,6 +149,16 @@ public final class FactionCommand implements TabExecutor {
         return true;
     }
 
+    private boolean map(Player player,String[] args){
+        if(args.length==1)return showMap(player);
+        String mode=args[1].toLowerCase(Locale.ROOT);
+        if(!Set.of("auto","on","off").contains(mode)){plugin.msg(player,"&cUsage: /f map [auto|on|off]");return true;}
+        boolean enabled=mode.equals("auto")?!service.autoMap(player.getUniqueId()):mode.equals("on");
+        service.setAutoMap(player.getUniqueId(),enabled);
+        plugin.msg(player,enabled?"&aAutomatic faction map enabled.":"&cAutomatic faction map disabled.");
+        if(enabled)service.sendMap(player);
+        return true;
+    }
     private boolean showMap(Player player) {
         service.sendMap(player);
         return true;
@@ -565,6 +575,7 @@ public final class FactionCommand implements TabExecutor {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1) return filter(args[0], List.of("help","create","invite","join","leave","disband","kick","ban","unban","bans","promote","demote","role","transfer","claim","auto","unclaim","map","seechunk","sethome","delhome","home","setwarp","delwarp","warp","warps","chat","c","ally","enemy","neutral","power","info","show","list","set","perms","bank","money","tnt","shield","fly","upgrades","vault","zone","near","coords","announce","motd","rally","note","strike","chunk","shieldstatus","stuck","top"));
+        if(args.length==2&&args[0].equalsIgnoreCase("map"))return filter(args[1],List.of("auto","on","off"));
         if (args.length == 2 && List.of("ally","enemy","neutral","join","info","show").contains(args[0].toLowerCase(Locale.ROOT))) return filter(args[1], service.all().stream().map(Faction::name).toList());
         if (args.length == 2 && List.of("invite","kick","ban","unban","promote","demote","role","transfer","power").contains(args[0].toLowerCase(Locale.ROOT))) return filter(args[1], Bukkit.getOnlinePlayers().stream().map(Player::getName).toList());
         if (args.length == 2 && Set.of("chat", "c").contains(args[0].toLowerCase(Locale.ROOT))) return filter(args[1], List.of("f","p","a"));
