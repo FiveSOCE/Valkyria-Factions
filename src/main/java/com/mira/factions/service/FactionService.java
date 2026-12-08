@@ -914,14 +914,16 @@ public final class FactionService {
         return Result.ok("Zone permission updated.");
     }
 
-    public void death(Player player) {
-        Faction faction = of(player.getUniqueId());
+    public void death(Player player) { death(player.getUniqueId()); }
+
+    public void death(UUID player) {
+        Faction faction = of(player);
         double loss = plugin.getConfig().getDouble("power.death-loss", 2.0);
         if (faction != null) {
             double reduction = Math.min(0.8, faction.upgrade(UpgradeType.POWER_LOSS) * plugin.getConfig().getDouble("upgrades.power-loss.reduction-per-level", 0.1));
             loss *= 1.0 - reduction;
         }
-        setPower(player.getUniqueId(), power(player.getUniqueId()) - loss);
+        setPower(player, power(player) - loss);
     }
 
     public void regeneratePower() {
