@@ -149,6 +149,7 @@ public class MiraFactionsPlugin extends JavaPlugin {
     public Component component(String raw) { return AMPERSAND.deserialize(raw == null ? "" : raw); }
     public void msg(CommandSender sender, String raw) { sender.sendMessage(component(getConfig().getString("prefix", "&5&lValkyria &8>> &r") + raw)); }
     public FactionService factions() { return factions; }
+    public void recordOfflineCombatDeath(java.util.UUID player) { factions.death(player); }
     public EconomyHook economy() { return economy; }
     public FactionHistoryService history() { return history; }
     public FactionLandValueService landValue() { return landValue; }
