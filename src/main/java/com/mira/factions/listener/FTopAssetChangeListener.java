@@ -19,8 +19,10 @@ import org.bukkit.inventory.Inventory;
 public final class FTopAssetChangeListener implements Listener {
 
     private final FactionLandValueService landValue;
+    private final com.mira.factions.MiraFactionsPlugin plugin;
 
-    public FTopAssetChangeListener(FactionLandValueService landValue) {
+    public FTopAssetChangeListener(com.mira.factions.MiraFactionsPlugin plugin,FactionLandValueService landValue) {
+        this.plugin=plugin;
         this.landValue = landValue;
     }
 
@@ -28,6 +30,7 @@ public final class FTopAssetChangeListener implements Listener {
     public void onPlace(BlockPlaceEvent event) {
         Material material = event.getBlockPlaced().getType();
         BlockState state = event.getBlockPlaced().getState();
+        if(material==Material.SPAWNER)logSpawner(state,event.getPlayer().getUniqueId(),"SPAWNER_PLACED");
         if (material == Material.SPAWNER || landValue.isTrackedMaterial(material) || state instanceof Container) {
             landValue.queueRefresh(event.getBlockPlaced().getLocation());
         }
@@ -37,6 +40,7 @@ public final class FTopAssetChangeListener implements Listener {
     public void onBreak(BlockBreakEvent event) {
         Material material = event.getBlock().getType();
         BlockState state = event.getBlock().getState();
+        if(material==Material.SPAWNER)logSpawner(state,event.getPlayer().getUniqueId(),"SPAWNER_REMOVED");
         if (material == Material.SPAWNER || landValue.isTrackedMaterial(material) || state instanceof Container) {
             landValue.queueRefresh(event.getBlock().getLocation());
         }
@@ -57,14 +61,21 @@ public final class FTopAssetChangeListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBlockExplode(BlockExplodeEvent event) {
         landValue.queueRefresh(event.getBlock().getLocation());
-        event.blockList().forEach(block -> landValue.queueRefresh(block.getLocation()));
+        event.blockList().forEach(block -> {landValue.queueRefresh(block.getLocation());if(block.getType()==Material.SPAWNER)logSpawner(block.getState(),null,"SPAWNER_DESTROYED");});
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onEntityExplode(EntityExplodeEvent event) {
-        event.blockList().forEach(block -> landValue.queueRefresh(block.getLocation()));
+        event.blockList().forEach(block -> {landValue.queueRefresh(block.getLocation());if(block.getType()==Material.SPAWNER)logSpawner(block.getState(),null,"SPAWNER_DESTROYED");});
     }
 
+    private void logSpawner(BlockState state,java.util.UUID actor,String type){
+        Location at=state.getLocation();
+        var faction=plugin.factions().owner(at);
+        if(faction==null)return;
+        String mob=state instanceof org.bukkit.block.CreatureSpawner spawner?String.valueOf(spawner.getSpawnedType()):"UNKNOWN";
+        plugin.history().logAudit(faction,actor,type,mob+" spawner at "+at.getWorld().getName()+" "+at.getBlockX()+", "+at.getBlockY()+", "+at.getBlockZ());
+    }
     private void queue(Inventory inventory) {
         Location location = inventory == null ? null : inventory.getLocation();
         if (location != null) landValue.queueRefresh(location);
