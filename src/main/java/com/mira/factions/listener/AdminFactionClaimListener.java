@@ -80,6 +80,10 @@ public final class AdminFactionClaimListener implements Listener {
     }
 
     private void handleClaim(Player player, Faction faction, int amount) {
+        if (service.worldExcluded(player.getWorld())) {
+            plugin.msg(player, "&cFactions territory is disabled in this world.");
+            return;
+        }
         if (amount < 1 || amount > 10000) {
             plugin.msg(player, "&cAmount must be between 1 and 10,000 chunks.");
             return;
@@ -121,6 +125,10 @@ public final class AdminFactionClaimListener implements Listener {
             return;
         }
 
+        if (service.worldExcluded(player.getWorld())) {
+            plugin.msg(player, "&cFactions territory is disabled in this world.");
+            return;
+        }
         String requested = args[2];
 
         if (requested.equalsIgnoreCase("safezone") || requested.equalsIgnoreCase("warzone")) {
@@ -170,6 +178,7 @@ public final class AdminFactionClaimListener implements Listener {
         if (event.getTo() == null || event.getFrom().getChunk().equals(event.getTo().getChunk())) return;
 
         Player player = event.getPlayer();
+        if (service.worldExcluded(event.getTo().getWorld())) return;
         AutoClaimTarget target = autoClaimTargets.get(player.getUniqueId());
         if (target == null) return;
 
@@ -207,6 +216,7 @@ public final class AdminFactionClaimListener implements Listener {
     }
 
     private boolean forceClaim(Faction faction, Location location) {
+        if (service.worldExcluded(location.getWorld())) return false;
         TerritoryType type = service.territoryType(location);
         if (type == TerritoryType.SAFEZONE || type == TerritoryType.WARZONE) return false;
 
