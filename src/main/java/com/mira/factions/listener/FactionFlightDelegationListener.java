@@ -33,6 +33,10 @@ public final class FactionFlightDelegationListener implements Listener {
         event.setCancelled(true);
 
         var player = event.getPlayer();
+        if (factions.worldExcluded(player.getWorld())) {
+            plugin.msg(player, "&cFaction flight is disabled in this world.");
+            return;
+        }
         Faction faction = factions.of(player.getUniqueId());
         if (faction == null) {
             plugin.msg(player, "&cYou are not in a faction.");
