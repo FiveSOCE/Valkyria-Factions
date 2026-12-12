@@ -369,6 +369,7 @@ public final class FactionService {
     public Result claim(Player player) { return claim(player, player.getLocation()); }
 
     public Result claim(Player player, Location location) {
+        if (worldExcluded(location.getWorld())) return Result.fail("Factions territory is disabled in this world.");
         Faction faction = of(player.getUniqueId());
         if (faction == null) return Result.fail("You are not in a faction.");
         if (!hasPermission(player, FactionPermission.CLAIM)) return Result.fail("You do not have faction permission to claim.");
@@ -419,6 +420,7 @@ public final class FactionService {
     }
 
     public Result claimRadius(Player player, int radius) {
+        if (worldExcluded(player.getWorld())) return Result.fail("Factions territory is disabled in this world.");
         Faction faction = of(player.getUniqueId());
         if (faction == null) return Result.fail("You are not in a faction.");
         if (!hasPermission(player, FactionPermission.CLAIM)) return Result.fail("You do not have faction permission to claim.");
@@ -436,6 +438,7 @@ public final class FactionService {
     }
 
     public Result unclaim(Player player) {
+        if (worldExcluded(player.getWorld())) return Result.fail("Factions territory is disabled in this world.");
         Faction faction = of(player.getUniqueId());
         if (faction == null) return Result.fail("You are not in a faction.");
         if (!hasPermission(player, FactionPermission.UNCLAIM)) return Result.fail("You do not have faction permission to unclaim.");
@@ -462,11 +465,13 @@ public final class FactionService {
     }
 
     public Faction owner(Location location) {
+        if (worldExcluded(location.getWorld())) return null;
         UUID id = claimOwner.get(claimKey(location));
         return id == null ? null : factions.get(id);
     }
 
     public TerritoryType territoryType(Location location) {
+        if (worldExcluded(location.getWorld())) return TerritoryType.WILDERNESS;
         String key = claimKey(location);
         if (safeZoneClaims.contains(key)) return TerritoryType.SAFEZONE;
         if (warZoneClaims.contains(key)) return TerritoryType.WARZONE;
@@ -474,6 +479,7 @@ public final class FactionService {
     }
 
     public Result setSpecialClaim(Location location, TerritoryType type) {
+        if (worldExcluded(location.getWorld())) return Result.fail("Factions territory is disabled in this world.");
         String key = claimKey(location);
         UUID old = claimOwner.remove(key);
         if (old != null) {
@@ -537,6 +543,7 @@ public final class FactionService {
     }
 
     public boolean canPvp(Player attacker, Player victim, Location location) {
+        if (worldExcluded(location.getWorld())) return true;
         if (attacker.hasPermission("mirafactions.bypass") || bypass(attacker.getUniqueId())) return true;
         if (territoryType(location) == TerritoryType.SAFEZONE) return false;
         Faction a = of(attacker.getUniqueId());
@@ -643,6 +650,7 @@ public final class FactionService {
 
     private Result warmupTeleport(Player player, Faction faction, Location target, Map<UUID, Long> cooldowns,
                                   String label, UpgradeType warmupUpgrade) {
+        if (worldExcluded(player.getWorld()) || worldExcluded(target.getWorld())) return Result.fail("Faction travel is disabled in this world.");
         long now = System.currentTimeMillis();
         long cooldown = cooldowns.getOrDefault(player.getUniqueId(), 0L);
         if (cooldown > now) return Result.fail(label + " is on cooldown for " + Math.max(1, (cooldown - now + 999) / 1000) + "s.");
@@ -883,6 +891,7 @@ public final class FactionService {
     }
 
     public Result assignZone(Player player, String name) {
+        if (worldExcluded(player.getWorld())) return Result.fail("Factions territory is disabled in this world.");
         Faction faction = of(player.getUniqueId());
         if (faction == null) return Result.fail("You are not in a faction.");
         if (!hasPermission(player, FactionPermission.ZONE)) return Result.fail("You do not have faction permission to manage zones.");
@@ -978,11 +987,13 @@ public final class FactionService {
     public static final int MAP_SIZE = com.mira.factions.map.MapGrid.SIZE;
 
     public Faction owner(UUID world, int chunkX, int chunkZ) {
+        if (worldExcluded(Bukkit.getWorld(world))) return null;
         UUID id = claimOwner.get(world + ":" + chunkX + ":" + chunkZ);
         return id == null ? null : factions.get(id);
     }
 
     public TerritoryType territoryType(UUID world, int chunkX, int chunkZ) {
+        if (worldExcluded(Bukkit.getWorld(world))) return TerritoryType.WILDERNESS;
         String key = world + ":" + chunkX + ":" + chunkZ;
         if (safeZoneClaims.contains(key)) return TerritoryType.SAFEZONE;
         if (warZoneClaims.contains(key)) return TerritoryType.WARZONE;
@@ -990,11 +1001,13 @@ public final class FactionService {
     }
 
     public void sendMap(Player viewer) {
+        if (worldExcluded(viewer.getWorld())) { plugin.msg(viewer, "&cFaction map is unavailable in this world."); return; }
         new com.mira.factions.map.FactionMapRenderer(this).send(viewer);
     }
 
     // Legacy callers receive the same row geometry, serialized only at the API boundary.
     public List<String> mapRows(Player viewer, int ignoredRadius) {
+        if (worldExcluded(viewer.getWorld())) return List.of();
         return new com.mira.factions.map.FactionMapRenderer(this).render(viewer).stream()
                 .map(net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacyAmpersand()::serialize).toList();
     }
@@ -1004,6 +1017,7 @@ public final class FactionService {
     }
 
     public Result stuck(Player player) {
+        if (worldExcluded(player.getWorld())) return Result.fail("Faction travel is disabled in this world.");
         int radius = Math.max(1, plugin.getConfig().getInt("stuck.search-radius-chunks", 10));
         Chunk start = player.getLocation().getChunk();
         for (int r = 1; r <= radius; r++) {
@@ -1032,6 +1046,7 @@ public final class FactionService {
     }
 
     public void renderSeeChunk(Player player) {
+        if (worldExcluded(player.getWorld())) return;
         if (!seeChunk(player.getUniqueId()) || !player.isOnline()) return;
         Chunk chunk = player.getLocation().getChunk();
         World world = player.getWorld();
@@ -1197,7 +1212,11 @@ public final class FactionService {
         factionFlight.remove(uuid);
     }
 
+    public boolean worldExcluded(World world) {
+        return world != null && plugin.getConfig().getStringList("excluded-worlds").stream().anyMatch(name -> name.equalsIgnoreCase(world.getName()));
+    }
     private boolean claimsAllowed(World world) {
+        if (worldExcluded(world)) return false;
         List<String> worlds = plugin.getConfig().getStringList("claims.worlds");
         return worlds.isEmpty() || worlds.stream().anyMatch(name -> name.equalsIgnoreCase(world.getName()));
     }

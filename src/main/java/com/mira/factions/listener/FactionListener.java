@@ -297,6 +297,13 @@ public final class FactionListener implements Listener {
     }
 
     private void updateTerritory(Player player, Location location) {
+        if (service.worldExcluded(location.getWorld())) {
+            String previous = territory.remove(player.getUniqueId());
+            zone.remove(player.getUniqueId());
+            if ("SAFEZONE".equals(previous)) player.resetPlayerTime();
+            if ("SAFEZONE".equals(previous) || "WARZONE".equals(previous)) player.resetPlayerWeather();
+            return;
+        }
         TerritoryType type = service.territoryType(location);
         if (type == TerritoryType.SAFEZONE || type == TerritoryType.WARZONE) {
             player.setPlayerWeather(WeatherType.CLEAR);

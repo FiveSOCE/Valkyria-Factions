@@ -1,3 +1,6 @@
+# Worlds where Factions territory rules are disabled (membership remains available).
+excluded-worlds: [twilight]
+
 prefix: "&5&lValkyria &8&l>> &r"
 
 faction:
