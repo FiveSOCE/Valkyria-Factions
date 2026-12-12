@@ -263,6 +263,10 @@ public final class FactionListener implements Listener {
         if (event.getTo() == null) return;
         if (event.getFrom().getChunk().equals(event.getTo().getChunk())) return;
         Player player = event.getPlayer();
+        if (service.worldExcluded(event.getTo().getWorld())) {
+            updateTerritory(player, event.getTo());
+            return;
+        }
         if(service.autoMap(player.getUniqueId())&&player.hasPermission("mirafactions.use"))service.sendMap(player);
         if (service.autoClaim(player.getUniqueId())) {
             FactionService.Result result = service.claim(player, event.getTo());
