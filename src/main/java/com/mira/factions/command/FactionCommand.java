@@ -39,6 +39,11 @@ public final class FactionCommand implements TabExecutor {
         if (args.length == 0 || args[0].equalsIgnoreCase("help")) { help(player, args.length > 1 ? parseInt(args[1], 1) : 1); return true; }
 
         String sub = args[0].toLowerCase(Locale.ROOT);
+        if (service.worldExcluded(player.getWorld())
+                && Set.of("claim", "auto", "autoclaim", "unclaim", "map", "seechunk", "sc",
+                        "sethome", "home", "setwarp", "warp", "fly", "chunk", "stuck").contains(sub)) {
+            return respond(player, fail("Factions territory is disabled in this world."));
+        }
         return switch (sub) {
             case "create" -> respond(player, args.length < 2 ? fail("Usage: /f create <name>") : service.create(player, args[1]));
             case "invite" -> invite(player, args);
