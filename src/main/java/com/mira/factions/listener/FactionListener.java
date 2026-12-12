@@ -253,9 +253,10 @@ public final class FactionListener implements Listener {
 
     @EventHandler
     public void onRespawn(PlayerRespawnEvent event) {
+        if (service.worldExcluded(event.getPlayer().getWorld()) || service.worldExcluded(event.getRespawnLocation().getWorld())) return;
         if (!plugin.getConfig().getBoolean("home.respawn-at-faction-home", false)) return;
         Faction faction = service.of(event.getPlayer().getUniqueId());
-        if (faction != null && faction.home() != null) event.setRespawnLocation(faction.home());
+        if (faction != null && faction.home() != null && !service.worldExcluded(faction.home().getWorld())) event.setRespawnLocation(faction.home());
     }
 
     @EventHandler
