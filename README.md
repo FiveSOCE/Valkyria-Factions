@@ -101,6 +101,18 @@ Player flows include:
 
 Administrators can manage special territory with SafeZone, WarZone and Wilderness claim tools, plus force-claim/autoclaim support for normal factions.
 
+## Excluded worlds (modern build)
+
+In `plugins/ValkyriaFactions/config.yml`:
+
+```yaml
+excluded-worlds: [twilight]
+```
+
+Add any dedicated gameplay world by its loaded world name (case-insensitive), then run `/fa reload` or restart. Territory ownership, claiming (including administrator force-claim), automatic maps, chunk particles, SafeZone/WarZone rules, territory protection and greetings are disabled there. Faction home/warp travel, respawn overrides, faction flight commands and stuck teleportation are unavailable. Existing claims are ignored rather than deleted by the exclusion itself; normal faction membership, chat, banks, upgrades, vaults, rankings, power regeneration and death power loss remain active. Other plugins can still query faction membership. Removing the exclusion restores territory lookup and normal gameplay in that world.
+
+Twilight requires its selected world to appear in this list before public entry can open. Twilight handles its own protection and friendly fire; CombatTag continues to handle combat restrictions.
+
 ## SafeZone and WarZone
 
 ### SafeZone
